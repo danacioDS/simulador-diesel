@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulador diésel Bolivia</title>
+<meta property="og:title" content="Diésel en Bolivia: ¿cuánto debería costar?">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://danaciods.github.io/simulador-diesel/thumb.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="description" content="Según la fórmula del DS 5716, el diésel costaría unos Bs 17,2 por litro; la ANH lo vende a Bs 18,86. Unos Bs 1,7 quedan sin explicar. Simulador interactivo.">
+<meta property="og:description" content="Según la fórmula del DS 5716, el diésel costaría unos Bs 17,2 por litro; la ANH lo vende a Bs 18,86. Unos Bs 1,7 quedan sin explicar. Simulador interactivo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: an explainer-tool for a policy reader, newspaper-desk sober
+   IDEA a fuel-pump readout: the price per litre lit up, built from its parts
+   PICTURE the pump display with the live price, a stacked bar of what the litre is made of; then a step chart of the band
+   COLOUR white ground, ink #0b0b10, signal green #00a862 band behind the pump, mist #eafaf2, red #d93a2b only for gaps
+   TYPE Space Grotesk 500/700 for figures and titles + Inter for text
+   LAYOUT laptop: title across, green band with pump left and controls right; phone: title, pump, controls stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#07130d);--ink:light-dark(#0b0b10,#eef4f0);--soft:light-dark(#555a60,#a9b6ae);--line:light-dark(#dfe5e1,#21332a);--mist:light-dark(#eafaf2,#0f2219);--green:#00a862;--greenInk:light-dark(#00804a,#3fd08f);--red:light-dark(#d93a2b,#ff7a6b);--panel:light-dark(#ffffff,#0c1d15);--pump:#0b0b10;--pumpInk:#c8ffe2}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:"Space Grotesk",Inter,sans-serif;letter-spacing:-.02em}
+h1{font-size:clamp(30px,4.4vw,46px);line-height:1.05;margin:0 0 10px;text-wrap:balance;font-weight:700}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 8px;text-wrap:balance;font-weight:700}
+p{margin:0 0 12px;max-width:68ch}
+.band{padding-block:clamp(24px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.lead{color:var(--soft);font-size:17px}
+.nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:4px;overflow-x:auto;padding:8px max(5vw,16px)}
+.nav a{flex:none;color:var(--ink);text-decoration:none;font-weight:500;padding:10px 12px;border-radius:8px;font-size:15px}
+.nav a:hover,.nav a:focus-visible{background:var(--mist);outline:none}
+.hero{background:var(--green)}
+.grid2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(16px,3vw,36px);align-items:start}
+.pump{background:var(--pump);color:#fff;border-radius:18px;padding:22px;box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.pumpTop{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:#9fb3a8;font-size:14px}
+.screen{background:#06110b;border-radius:12px;padding:16px 18px;margin:12px 0;border:1px solid #1e3a2c}
+.big{font-family:"Space Grotesk",sans-serif;font-weight:700;color:var(--pumpInk);font-size:clamp(56px,9vw,96px);line-height:1;letter-spacing:-.03em;white-space:nowrap}
+.big small{font-size:.32em;color:#8fd9b3;margin-left:8px;letter-spacing:0}
+.sub{display:flex;gap:18px;flex-wrap:wrap;margin-top:10px;font-size:14px;color:#b9cbc1}
+.sub b{color:#fff;font-weight:600;white-space:nowrap}
+.stack{display:flex;height:34px;border-radius:6px;overflow:hidden;margin:14px 0 10px}
+.stack span{display:block;height:100%}
+.legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:4px 14px;font-size:13px;color:#cfdcd5}
+.legend div{display:flex;justify-content:space-between;gap:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.legend em{font-style:normal;color:#fff;white-space:nowrap;font-variant-numeric:tabular-nums}
+.panel{background:var(--panel);color:var(--ink);border-radius:16px;padding:20px}
+.ctl{margin-bottom:14px}
+.ctl label{display:flex;justify-content:space-between;gap:10px;font-weight:500;font-size:15px}
+.ctl output{font-family:"Space Grotesk",sans-serif;font-weight:700;white-space:nowrap}
+.ctl .hint{font-size:13px;color:var(--soft)}
+input[type=range]{width:100%;height:44px;accent-color:var(--green);margin:0}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+button,.seg label{font:500 15px Inter,sans-serif;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--mist);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--green)}
+button:focus-visible,.seg input:focus-visible+span,input:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg label{display:flex;align-items:center;gap:6px}
+.seg input{accent-color:var(--green);width:18px;height:18px}
+.note{font-size:13px;color:var(--soft)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:14px 0}
+.kpi{border-top:2px solid var(--ink);padding-top:8px}
+.kpi .num{font-size:clamp(24px,3vw,30px);font-weight:700;white-space:nowrap}
+.kpi div:last-child{font-size:13px;color:var(--soft)}
+.bad{color:var(--red)}
+.fig{position:relative;min-height:340px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{paint-order:stroke;stroke:var(--bg);stroke-width:4px;font:13px Inter,sans-serif;fill:var(--soft)}
+.rows{display:grid;gap:8px}
+.row{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 5.5em;gap:10px;align-items:center;font-size:15px}
+.bar{height:22px;background:var(--line);border-radius:4px;overflow:hidden}
+.bar span{display:block;height:100%;background:var(--soft)}
+.row .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+.loop{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}
+.step{background:var(--mist);border-radius:12px;padding:12px;font-size:14px;position:relative}
+.step b{display:block;font-family:"Space Grotesk",sans-serif;font-size:17px;margin-bottom:4px}
+.gain{font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:clamp(36px,6vw,56px);line-height:1}
+ol.findings{padding-left:1.2em;max-width:72ch}
+ol.findings li{margin-bottom:8px}
+footer{border-top:1px solid var(--line)}
+.tcday{margin-top:16px;max-width:680px}
+.tcday label{font-weight:600}
+.tcrow{display:flex;gap:8px;align-items:center;margin:6px 0}
+.tcrow input{font:700 20px "Space Grotesk",sans-serif;width:7.5em;min-height:44px;padding:6px 10px;border:1px solid var(--soft);border-radius:10px;background:var(--bg);color:var(--ink)}
+.nav .reset{flex:none;margin-left:auto;background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+.scroll{overflow-x:auto}
+.vleg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--soft);margin:4px 0 12px}
+.vleg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.vbar{display:flex;height:22px;border-radius:4px;overflow:hidden;background:var(--line)}
+.vbar span{display:block;height:100%}
+.chk span{display:flex;align-items:center;gap:8px;font-weight:500}
+.chk input{width:20px;height:20px;accent-color:var(--green)}
+table.q{width:100%;border-collapse:collapse;font-size:15px;margin:10px 0}
+table.q th,table.q td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+table.q th{font-weight:600;border-bottom:2px solid var(--ink)}
+table.q td.n{white-space:nowrap;font-weight:600}
+table.q tr.me td{background:color-mix(in srgb,var(--green) 12%,transparent)}
+@media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}.loop{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.row{grid-template-columns:minmax(0,8em) minmax(0,1fr) 4.6em;font-size:14px}.pump{padding:16px}}
+@media(prefers-reduced-motion:no-preference){.stack span,.bar span{transition:width .35s ease}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>Cómo se forma el precio del diésel en Bolivia, y por qué sigue al dólar</h1>
+<p class="lead">Mueve los controles para ver cómo la fórmula del DS 5716 convierte el precio de Houston y el tipo de cambio en el precio del surtidor, cuándo salta la banda de 5% y cómo se puede retroalimentar la inflación.</p>
+<div class="tcday"><label for="tcDay">Tipo de cambio oficial vigente (BCB)</label><div class="tcrow"><span class="num">Bs</span><input id="tcDay" type="number" inputmode="decimal" min="5" max="30" step="0.01" value="12.03"><button type="button" id="tcSave">Aplicar</button></div><p class="note" id="tcNote">Vigente el jueves 3 de diciembre de 2026. La página no puede consultar al BCB por sí sola: escribe el valor del día y pulsa Aplicar para actualizar todas las simulaciones.</p></div>
+</div></header>
+<nav class="nav" aria-label="Secciones"><a href="#formula">1. La fórmula</a><a href="#banda">2. La banda</a><a href="#inflacion">3. Inflación</a><a href="#paraguay">4. Paraguay y calidad</a><a href="#velasco">5. Propuesta Velasco</a><a href="#conclusiones">Conclusiones</a><button type="button" id="reset" class="reset">Restablecer condiciones iniciales</button></nav>
+
+<section id="formula" class="band hero"><div class="wrap grid2">
+<div class="pump" aria-live="polite">
+<div class="pumpTop"><span>Diésel · precio calculado por litro</span><span id="pDate">Modelo DS 5716</span></div>
+<div class="screen"><div class="big num" id="price">Bs 0</div>
+<div class="sub"><span>En dólares: <b id="usd"></b></span><span>Oficial ANH: <b>Bs 18,86</b></span><span>Diferencia: <b id="gap"></b></span></div></div>
+<div class="stack" id="stack" role="img" aria-label="De qué se compone el litro"></div>
+<div class="legend" id="legend"></div>
+</div>
+<div class="panel">
+<div class="presets"><button type="button" data-p="hoy">Hoy (7 días)</button><button type="button" data-p="cien">Ajuste del 24 nov (100 días)</button><button type="button" data-p="d14">Dólar a Bs 14</button></div>
+<div class="ctl"><label for="hou">Diésel en Houston <output id="houO"></output></label><input id="hou" type="range" min="2.5" max="5.5" step="0.05"><div class="hint">Precio de referencia Argus, US$ por galón</div></div>
+<div class="ctl"><label for="tc">Tipo de cambio oficial <output id="tcO"></output></label><input id="tc" type="range" min="9" max="16" step="0.05"><div class="hint">Bs por dólar (BCB)</div></div>
+<div class="ctl"><label for="tra">Fletes, premio y logística <output id="traO"></output></label><input id="tra" type="range" min="0.05" max="0.35" step="0.01"><div class="hint">US$ por litro; no se publican</div></div>
+<div class="ctl"><label for="mar">Márgenes de la cadena <output id="marO"></output></label><input id="mar" type="range" min="0.02" max="0.15" step="0.005"><div class="hint">YPFB, mayorista y surtidor, US$ por litro</div></div>
+<p class="note">Supuestos del modelo: costo financiero 2%, IEHD Bs 0,50 por litro, IVA 13% incluido. Los costos que no publica la ANH son estimaciones.</p>
+</div>
+</div></section>
+
+<section class="band"><div class="wrap grid2">
+<div><h2>Problema 1: casi todo el precio está en dólares</h2>
+<p>El precio parte del diésel en Houston, le suma lo que cuesta traerlo a Bolivia y venderlo, y multiplica todo por el tipo de cambio. Solo el IEHD está en bolivianos, así que si el dólar sube 1%, el litro sube cerca de 1%.</p>
+<p>Prueba el botón "Ajuste del 24 nov": con el promedio de 100 días, que todavía incluía el récord de septiembre, el modelo llega a unos Bs 20,5. Con los precios de hoy, a cerca de Bs 17.</p></div>
+<div><h2>Problema 2: una brecha que nadie puede comprobar</h2>
+<p>Con los datos de hoy, el modelo calcula <span id="gapTxt">cerca de Bs 1,7</span> por litro menos que el precio oficial de Bs 18,86. Sube los fletes y los márgenes hasta cerrar esa brecha: verás que los costos tendrían que ser más de US$0,10 por litro más altos de lo supuesto.</p>
+<p>El premio, los fletes, los márgenes y el IEHD aplicado no se publican. Sin la memoria de cálculo de la ANH no se puede saber si esa diferencia es costo real o sobrecosto.</p></div>
+</div></section>
+
+<section id="banda" class="band" style="background:var(--mist)"><div class="wrap">
+<h2 id="bTitle">La banda de 5% convierte un alza gradual en saltos</h2>
+<p>El precio solo cambia cuando la diferencia supera la banda. Entre un salto y otro, la diferencia la absorben YPFB o los importadores. Parte del precio actual: Bs 18,86 con el dólar a <span id="bStart">Bs 12,03</span>.</p>
+<div class="grid2">
+<div class="panel">
+<div class="ctl"><label for="bd">Subida del dólar por semana <output id="bdO"></output></label><input id="bd" type="range" min="-2" max="3" step="0.25"></div>
+<div class="ctl"><label for="bh">Cambio de Houston por semana <output id="bhO"></output></label><input id="bh" type="range" min="-3" max="3" step="0.25"></div>
+<div class="ctl"><label for="bb">Ancho de la banda <output id="bbO"></output></label><input id="bb" type="range" min="1" max="10" step="0.5"></div>
+<div class="ctl"><label>¿Qué activa la banda?</label><div class="seg" role="radiogroup"><label><input type="radio" name="mode" value="all" checked><span>Dólar y Houston</span></label><label><input type="radio" name="mode" value="hou"><span>Solo Houston</span></label></div><div class="hint">El decreto no aclara si un cambio del dólar por sí solo activa el ajuste.</div></div>
+<div class="kpis"><div class="kpi"><div class="num" id="kFin"></div><div>precio en la semana 26</div></div><div class="kpi"><div class="num" id="kJ"></div><div>saltos de precio</div></div><div class="kpi"><div class="num" id="kMax"></div><div>salto más grande</div></div><div class="kpi"><div class="num bad" id="kAbs"></div><div>absorbido por YPFB o importadores</div></div></div>
+<p class="note">Costo absorbido con una demanda de 7,8 millones de litros por día (estimación de YPFB para julio de 2026).</p>
+</div>
+<div class="panel"><div class="fig" id="bFig" role="img" aria-label="Precio teórico y precio en surtidor semana a semana"></div></div>
+</div>
+</div></section>
+
+<section id="inflacion" class="band"><div class="wrap">
+<h2 id="iTitle">El circuito dólar, diésel e inflación</h2>
+<p>Cada vuelta del circuito repite el golpe inicial, pero más chico. Si la ganancia de una vuelta llega a 1, el golpe deja de achicarse y empieza una espiral. Los parámetros son ilustrativos: sirven para ver qué pesa más, no para pronosticar.</p>
+<div class="loop"><div class="step"><b>1. Dólar sube</b>el diésel lo sigue casi uno a uno (0,97)</div><div class="step"><b>2. Diésel sube</b>encarece pasajes, fletes y alimentos</div><div class="step"><b>3. Segunda ronda</b>salarios y precios se ajustan "por si acaso"</div><div class="step"><b>4. Vuelta al dólar</b>la gente busca dólares para protegerse</div></div>
+<div class="grid2">
+<div class="panel">
+<div class="ctl"><label for="i0">Golpe inicial del dólar <output id="i0O"></output></label><input id="i0" type="range" min="2" max="30" step="1"></div>
+<div class="ctl"><label for="iw">Peso del diésel en el IPC (directo e indirecto) <output id="iwO"></output></label><input id="iw" type="range" min="0.05" max="0.35" step="0.01"><div class="hint">Cuánto suma al IPC cada 1% de alza del diésel</div></div>
+<div class="ctl"><label for="is">Amplificación por segunda ronda <output id="isO"></output></label><input id="is" type="range" min="0" max="2" step="0.1"><div class="hint">0 = salarios y precios no reaccionan; 2 = fuerte indexación</div></div>
+<div class="ctl"><label for="ik">Traspaso de la inflación al dólar <output id="ikO"></output></label><input id="ik" type="range" min="0" max="1.5" step="0.05"><div class="hint">Bajo con un ancla monetaria firme; alto si se emite para financiar el déficit</div></div>
+<div class="presets"><button type="button" data-i="firme">Ancla firme</button><button type="button" data-i="debil">Ancla débil e indexación</button></div>
+</div>
+<div class="panel">
+<div class="kpis"><div class="kpi"><div class="gain num" id="iG"></div><div>ganancia por vuelta</div></div><div class="kpi"><div class="num" id="iD"></div><div>alza total del dólar en 8 vueltas</div></div><div class="kpi"><div class="num" id="iP"></div><div>inflación acumulada por el circuito</div></div></div>
+<div class="rows" id="iRows"></div>
+<p class="note" id="iNote"></p>
+</div>
+</div>
+</div></section>
+
+<section id="paraguay" class="band" style="background:var(--mist)"><div class="wrap">
+<div class="grid2">
+<div><h2>Paraguay vende un diésel de la misma calidad a un precio 7% a 10% menor</h2>
+<p>Paraguay tampoco tiene mar e importa casi todo su diésel. No usa una fórmula diaria: Petropar ajusta por escalones y el Gobierno mueve un impuesto. El precio es más estable, pero el costo es fiscal y el momento del ajuste lo decide el Gobierno.</p>
+<p class="note">Precios al 2-3 de diciembre de 2026. Paraguay convertido con G 6.352,21 por dólar (BCP, 2 dic); los equivalentes en bolivianos usan el tipo de cambio vigente de arriba. La rebaja del impuesto paraguayo vence el 31 de diciembre de 2026.</p></div>
+<div class="panel"><div class="rows" id="pyRows"></div></div>
+</div>
+<h2 style="margin-top:28px">Calidad: el diésel boliviano equivale al común paraguayo, pero se cotiza como uno mejor</h2>
+<p>El azufre es la diferencia principal entre tipos de diésel: menos azufre es un producto más limpio y más caro de refinar.</p>
+<div class="panel scroll"><table class="q">
+<thead><tr><th>Producto</th><th>Azufre máximo</th><th>Otras características</th><th>Precio por litro</th></tr></thead>
+<tbody>
+<tr class="me"><td>Bolivia: Diésel Oíl (DS 5619, mayo 2026)</td><td class="n">50 ppm</td><td>Cetano mínimo 45. El diésel de refinería nacional puede llegar a 500 ppm mientras se adecuan las refinerías. Se vende como Diésel Oíl+ con hasta 10% de biodiésel.</td><td class="n" id="qBo"></td></tr>
+<tr><td>Referencia de la fórmula boliviana: ULSD Colonial 62 (Houston)</td><td class="n">15 ppm</td><td>Diésel de ultra bajo azufre del mercado de Estados Unidos. Es la base del precio, no el producto que exige la norma boliviana.</td><td class="n">—</td></tr>
+<tr><td>Paraguay: Tipo III o C (Porã, común)</td><td class="n">50 ppm</td><td>Entre 11 y 50 ppm de azufre. Es el más vendido.</td><td class="n" id="qPy3"></td></tr>
+<tr><td>Paraguay: Tipo I o A (Mbarete, premium)</td><td class="n">10 ppm</td><td>Diésel de ultra bajo azufre, comparable al ULSD.</td><td class="n" id="qPy1"></td></tr>
+</tbody></table></div>
+<p style="margin-top:12px">Por su norma de calidad, el diésel boliviano se compara con el común paraguayo: los dos admiten hasta 50 ppm. Frente a ese producto, el diésel boliviano cuesta entre 7% y 10% más. La fórmula boliviana usa como referencia un diésel de 15 ppm, mejor que el que exige su propia norma. La diferencia de precio entre ambos grados suele ser de pocos centavos por galón, pero queda incluida en el precio sin que se publique.</p>
+<p class="note">Fuentes: DS 5619 (ANH); decretos paraguayos que prohíben la venta de gasoil de más de 50 ppm y clasifican el Tipo A (10 ppm) y el Tipo C (11 a 50 ppm).</p>
+</div></section>
+
+<section id="velasco" class="band"><div class="wrap">
+<h2 id="vTitle">La propuesta de Bs 14,90 depende de no cobrar impuestos</h2>
+<div class="grid2">
+<div>
+<p>El gobernador de Santa Cruz, Juan Pablo Velasco, propone abrir la importación a privados, sacar a YPFB de la comercialización y eximir de IVA e IT durante un año. Su estructura sin impuestos suma Bs 14,90 de costo; con el margen privado, el precio quedaría entre Bs 15,30 y 15,80.</p>
+<p>Su premio y sus fletes (Bs 3,58 por litro) son más altos que los supuestos de este simulador (Bs 1,81). Si son reales, explican buena parte de la brecha con la ANH. Velasco sostiene que el premio es excesivo en unos Bs 1,2 por litro. Ninguna de las dos lecturas se puede comprobar sin los contratos de importación.</p>
+<p>Su estructura también está en dólares: si el dólar sube, su precio sube igual que el de la fórmula actual.</p>
+<p class="note">Fuente de la estructura: Unitel y El Deber, 1-2 de diciembre de 2026. Los impuestos restablecidos (IEHD Bs 0,50, IVA 13%, IT 3%) y el costo fiscal son cálculos propios.</p>
+</div>
+<div class="panel">
+<div class="ctl"><label for="vm">Margen privado <output id="vmO"></output></label><input id="vm" type="range" min="0.4" max="0.9" step="0.05"></div>
+<div class="ctl"><label class="chk"><span><input type="checkbox" id="vt"> Restablecer impuestos (después del año de exención)</span></label></div>
+<div class="vleg"><span><i style="background:#00a862"></i>Referencia internacional</span><span><i style="background:#f2b134"></i>Premio, fletes y logística</span><span><i style="background:#9aa4ff"></i>Margen</span><span><i style="background:#e8784a"></i>Impuestos</span></div>
+<div class="rows" id="vRows"></div>
+<div class="kpis"><div class="kpi"><div class="num bad" id="vFis"></div><div>impuestos que se dejan de cobrar en un año</div></div><div class="kpi"><div class="num" id="vAfter"></div><div>precio de Velasco al volver los impuestos</div></div></div>
+<p class="note">Costo fiscal con 7,8 millones de litros por día.</p>
+</div>
+</div>
+</div></section>
+
+<section id="conclusiones" class="band"><div class="wrap">
+<h2>Conclusiones</h2>
+<ol class="findings">
+<li>El precio del diésel sigue al dólar casi uno a uno: cada Bs 1 de alza del dólar encarece el litro cerca de Bs 1,4.</li>
+<li>El salto a Bs 20,57 lo causó el promedio de 100 días, no el dólar, que en ese periodo bajó.</li>
+<li>Con el promedio de 7 días, un salto del dólar llega al surtidor en una semana.</li>
+<li>La banda no evita los aumentos: los retrasa y los concentra en saltos de cerca de Bs 1.</li>
+<li>Cerca de Bs 1,8 por litro del precio actual no se puede explicar con datos públicos.</li>
+<li>La fórmula no crea inflación, pero quita el amortiguador entre el dólar y los precios; la espiral depende del ancla monetaria y de las expectativas.</li>
+<li>La propuesta de Bs 14,90 acierta en pedir transparencia sobre el premio, pero su rebaja viene sobre todo de no cobrar impuestos por un año: con IEHD, IVA e IT, el precio volvería a unos Bs 19.</li>
+</ol>
+<p><strong>Qué se puede pedir:</strong> la memoria de cálculo de cada ajuste de la ANH; promediar el tipo de cambio en un plazo más largo que el precio de Houston; un tope de alza semanal; un fondo de estabilización; y que se aclare si el dólar por sí solo activa la banda.</p>
+</div></section>
+<footer class="band"><div class="wrap note">Fuentes: DS 5716 y DS 5764; ANH; BCB y BCP (tipos de cambio); Argus, S&amp;P Global y EIA (precios de Houston); INE (inflación); Petropar, ABC Color y Hoy (Paraguay). Modelo y simulaciones propias con supuestos marcados; no son proyecciones oficiales.</div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const f=(v,d=2)=>v.toLocaleString('es-BO',{minimumFractionDigits:d,maximumFractionDigits:d});
+const GAL=3.78541,OFF=18.86,TCDEF=12.03,PYG=6352.21;
+let TC0=TCDEF;
+try{const s=parseFloat(localStorage.getItem('tcDay'));if(s>5&&s<30)TC0=s}catch(e){}
+$('tcDay').value=TC0;
+const P=()=>({hoy:{hou:3.75,tc:TC0,tra:0.132,mar:0.06},cien:{hou:4.55,tc:12.2,tra:0.132,mar:0.06},d14:{hou:3.75,tc:14,tra:0.132,mar:0.06}});
+const COLS=['#00a862','#7fd4a9','#f2b134','#e8784a','#9aa4ff','#c8c8c8','#5f6b66'];
+function model(hou,tc,tra,mar){const pr=hou/GAL,fin=pr*0.02,pre=pr+fin+tra+mar,iehd=0.5/tc,base=pre+iehd,usd=base/0.87;return {pr,fin,base,usd,bs:usd*tc}}
+function setP(p){for(const k in p){$(k).value=p[k]}calc()}
+function calc(){
+ const hou=+$('hou').value,tc=+$('tc').value,tra=+$('tra').value,mar=+$('mar').value;
+ const {pr,fin,base,usd,bs}=model(hou,tc,tra,mar);
+ const parts=[['Diésel en Houston',pr*tc],['Fletes, premio y logística',tra*tc],['Costo financiero',fin*tc],['Márgenes',mar*tc],['IEHD',0.5],['IVA 13%',bs-base*tc]];
+ $('houO').textContent='US$ '+f(hou);$('tcO').textContent='Bs '+f(tc);$('traO').textContent='US$ '+f(tra,3);$('marO').textContent='US$ '+f(mar,3);
+ $('price').innerHTML='Bs '+f(bs)+'<small>por litro</small>';
+ $('usd').textContent='US$ '+f(usd);
+ const g=OFF-bs;$('gap').textContent=(g>=0?'oficial Bs '+f(g)+' más alto':'oficial Bs '+f(-g)+' más bajo');
+ $('stack').innerHTML=parts.map((p,i)=>`<span style="width:${p[1]/bs*100}%;background:${COLS[i]}" title="${p[0]}: Bs ${f(p[1])}"></span>`).join('');
+ $('legend').innerHTML=parts.map((p,i)=>`<div><span><i style="background:${COLS[i]}"></i>${p[0]}</span><em>Bs ${f(p[1])}</em></div>`).join('');
+}
+for(const id of ['hou','tc','tra','mar'])$(id).addEventListener('input',calc);
+document.querySelectorAll('[data-p]').forEach(b=>b.addEventListener('click',()=>setP(P()[b.dataset.p])));
+
+const N=26,VOL=7.8e6*7;
+let sim=[];
+function band(){
+ const d=+$('bd').value/100,h=+$('bh').value/100,b=+$('bb').value/100,mode=document.querySelector('input[name=mode]:checked').value;
+ $('bdO').textContent=f(d*100,2).replace(/,00$/,'')+'%';$('bhO').textContent=f(h*100,2).replace(/,00$/,'')+'%';$('bbO').textContent='±'+f(b*100,1).replace(/,0$/,'')+'%';
+ const usd0=OFF/TC0;let tc=TC0,u=usd0,vig=OFF,hv=u,abs=0,jumps=[];sim=[{w:0,teo:OFF,vig:OFF}];
+ for(let w=1;w<=N;w++){tc*=1+d;u*=1+h;const teo=u*tc;let nv=vig;
+  if(mode==='all'){if(Math.abs(teo/vig-1)>b)nv=teo}else{if(Math.abs(u/hv-1)>b){nv=teo;hv=u}}
+  if(nv!==vig)jumps.push({w,j:nv-vig});vig=nv;abs+=Math.max(teo-vig,0)*VOL;sim.push({w,teo,vig})}
+ const mx=jumps.reduce((m,x)=>Math.abs(x.j)>Math.abs(m)?x.j:m,0);
+ $('kFin').textContent='Bs '+f(vig);$('kJ').textContent=jumps.length;$('kMax').textContent=jumps.length?(mx>0?'+':'')+'Bs '+f(mx):'ninguno';
+ $('kAbs').textContent='Bs '+f(abs/1e6,0)+' mill.';
+ $('bTitle').textContent=jumps.length?`En 26 semanas el precio salta ${jumps.length} ${jumps.length===1?'vez':'veces'} y termina en Bs ${f(vig)}`:`Sin saltos en 26 semanas: la diferencia se acumula hasta Bs ${f(sim.at(-1).teo-vig)} por litro`;
+ drawB();
+}
+const bFig=$('bFig');
+function drawB(){
+ const W=bFig.clientWidth,H=bFig.clientHeight;if(!W||!sim.length)return;
+ const L=46,R=W<520?16:110,T=16,B=34,vals=sim.flatMap(s=>[s.teo,s.vig]);
+ let lo=Math.min(...vals),hi=Math.max(...vals);const pad=(hi-lo)*0.08||0.5;lo-=pad;hi+=pad;
+ const x=w=>L+w/N*(W-L-R),y=v=>T+(hi-v)/(hi-lo)*(H-T-B);
+ const step=(hi-lo)>6?2:(hi-lo)>2.5?1:0.5,t0=Math.ceil(lo/step)*step;let ticks='';
+ for(let v=t0;v<=hi;v+=step)ticks+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${f(v,step<1?1:0)}</text>`;
+ let xt='';for(let w=0;w<=N;w+=W<520?13:5)xt+=`<text x="${x(w)}" y="${H-12}" text-anchor="middle">${w}</text>`;
+ const teo=sim.map(s=>`${x(s.w)},${y(s.teo)}`).join(' ');
+ let path=`M${x(0)},${y(sim[0].vig)}`;for(let i=1;i<sim.length;i++)path+=` H${x(sim[i].w)} V${y(sim[i].vig)}`;
+ let jl='';for(let i=1;i<sim.length;i++){const dv=sim[i].vig-sim[i-1].vig;if(dv&&W>=420)jl+=`<text x="${x(sim[i].w)+6}" y="${(y(sim[i].vig)+y(sim[i-1].vig))/2+4}" style="fill:var(--greenInk);font-weight:600">${dv>0?'+':''}${f(dv)}</text>`}
+ const last=sim.at(-1),lab=W<520?'':`<text x="${x(N)+8}" y="${y(last.teo)+4}">Teórico</text><text x="${x(N)+8}" y="${y(last.vig)+(Math.abs(y(last.vig)-y(last.teo))<16?18:4)}" style="fill:var(--greenInk);font-weight:600">Surtidor</text>`;
+ bFig.innerHTML=`<svg viewBox="0 0 ${W} ${H}">${ticks}<line x1="${L}" x2="${W-R}" y1="${H-B}" y2="${H-B}" stroke="var(--soft)"/>${xt}<text x="${L}" y="${T-2}">Bs por litro</text><text x="${W-R}" y="${H-12}" text-anchor="end">${W<520?'':'semanas'}</text><polyline points="${teo}" fill="none" stroke="var(--soft)" stroke-width="2" stroke-dasharray="5 4"/><path d="${path}" fill="none" stroke="var(--green)" stroke-width="3.5"/>${jl}${lab}</svg>`;
+}
+const roB=new ResizeObserver(drawB);roB.observe(bFig);
+['bd','bh','bb'].forEach(id=>$(id).addEventListener('input',band));
+document.querySelectorAll('input[name=mode]').forEach(r=>r.addEventListener('change',band));
+
+const IP={firme:{i0:10,iw:0.15,is:0.3,ik:0.3},debil:{i0:10,iw:0.25,is:1.6,ik:1.3}};
+function infl(){
+ const d0=+$('i0').value,w=+$('iw').value,s=+$('is').value,k=+$('ik').value,g=0.97*w*(1+s)*k;
+ $('i0O').textContent=d0+'%';$('iwO').textContent=f(w);$('isO').textContent=f(s,1);$('ikO').textContent=f(k);
+ let d=d0,sd=0,sp=0,rows=[];
+ for(let r=1;r<=8;r++){const p=0.97*d*w*(1+s);sd+=d;sp+=p;rows.push({r,d,p});d=p*k}
+ const mxv=Math.max(...rows.map(x=>Math.max(x.d,x.p)));
+ $('iG').textContent=f(g);$('iG').className='gain num'+(g>=1?' bad':'');
+ $('iD').textContent='+'+f(sd,1)+'%';$('iP').textContent='+'+f(sp,1)+'%';
+ $('iRows').innerHTML=rows.map(x=>`<div class="row"><span>Vuelta ${x.r}: dólar</span><div class="bar"><span style="width:${x.d/mxv*100}%;background:var(--green)"></span></div><span class="v">${f(x.d,1)}%</span></div><div class="row"><span>Vuelta ${x.r}: IPC</span><div class="bar"><span style="width:${x.p/mxv*100}%"></span></div><span class="v">${f(x.p,1)}%</span></div>`).slice(0,4).join('');
+ $('iTitle').textContent=g>=1?'Con estos parámetros el circuito se vuelve una espiral':g>=0.5?'El circuito amplifica el golpe, pero se apaga':'El circuito se apaga rápido: el golpe no se repite';
+ $('iNote').textContent=g<1?`Multiplicador total del golpe inicial: ${f(1/(1-g))} veces. Se muestran las primeras 4 vueltas.`:'Cada vuelta es igual o mayor que la anterior: el golpe no se apaga. Se muestran las primeras 4 vueltas.';
+}
+['i0','iw','is','ik'].forEach(id=>$(id).addEventListener('input',infl));
+document.querySelectorAll('[data-i]').forEach(b=>b.addEventListener('click',()=>{const p=IP[b.dataset.i];for(const k in p)$(k).value=p[k];infl()}));
+function py(){
+ const PY=[['Bolivia (ANH)',OFF/TC0,'Bs 18,86',true],['Paraguay común, hoy',8985/PYG,'G 8.985'],['Paraguay común sin rebaja (ene. 2027)',9325/PYG,'G 9.325'],['Paraguay premium',11395/PYG,'G 11.395']];
+ $('pyRows').innerHTML='<p class="note">US$ por litro (entre paréntesis, equivalente en Bs)</p>'+PY.map(r=>`<div class="row"><span>${r[0]}<br><span class="note">${r[2]}${r[3]?'':' (Bs '+f(r[1]*TC0)+')'}</span></span><div class="bar"><span style="width:${r[1]/1.9*100}%;background:${r[3]?'var(--green)':'var(--soft)'}"></span></div><span class="v">${f(r[1])}</span></div>`).join('');
+ const d3=(OFF/TC0)/(8985/PYG)-1;
+ $('qBo').textContent='US$ '+f(OFF/TC0)+' (Bs 18,86)';$('qPy3').textContent='US$ '+f(8985/PYG)+' (Bs '+f(8985/PYG*TC0)+')';$('qPy1').textContent='US$ '+f(11395/PYG)+' (Bs '+f(11395/PYG*TC0)+')';
+ const g=OFF-model(3.75,TC0,0.132,0.06).bs;$('gapTxt').textContent=(g>=0?'cerca de Bs ':'Bs ')+f(Math.abs(g),1)+(g>=0?'':' más');
+ $('bStart').textContent='Bs '+f(TC0);
+}
+function vel(){
+ const m=+$('vm').value,tax=$('vt').checked;$('vmO').textContent='Bs '+f(m);
+ const pre=11.32+3.58+m,aft=(pre+0.5)/0.87/0.97,vt=tax?aft-pre:0;
+ const S=[['Velasco'+(tax?' con impuestos':', sin impuestos'),[11.32,3.58,m,vt]],['Fórmula DS 5716, misma referencia',[11.32,1.81,0.72,2.64]],['ANH hoy',[18.86]]];
+ const C=['#00a862','#f2b134','#9aa4ff','#e8784a'],mx=20;
+ $('vRows').innerHTML=S.map(s=>{const t=s[1].reduce((a,b)=>a+b,0);return `<div class="row"><span>${s[0]}</span><div class="vbar">${s[1].map((v,i)=>`<span style="width:${v/mx*100}%;background:${s[1].length===1?'var(--soft)':C[i]}" title="Bs ${f(v)}"></span>`).join('')}</div><span class="v">${f(t)}</span></div>`}).join('');
+ const fis=(aft-pre)*7.8e6*365;
+ $('vFis').textContent='Bs '+f(fis/1e9,1)+' mil mill.';$('vAfter').textContent='Bs '+f(aft);
+ $('vTitle').textContent=tax?`Con impuestos, la propuesta de Velasco llega a Bs ${f(aft)}, cerca del precio actual`:`Sin impuestos, la propuesta de Velasco llega a Bs ${f(pre)} por litro`;
+}
+$('vm').addEventListener('input',vel);$('vt').addEventListener('change',vel);
+function reset(){
+ $('vm').value=0.65;$('vt').checked=false;vel();
+ setP(P().hoy);
+ $('bd').value=1;$('bh').value=0;$('bb').value=5;document.querySelector('input[name=mode][value=all]').checked=true;band();
+ for(const k in IP.firme)$(k).value=IP.firme[k];infl();
+ py();
+}
+$('reset').addEventListener('click',()=>{reset();document.getElementById('formula').scrollIntoView({behavior:'smooth'})});
+$('tcSave').addEventListener('click',()=>{const v=parseFloat(String($('tcDay').value).replace(',','.'));if(!(v>5&&v<30)){$('tcNote').textContent='Escribe un tipo de cambio entre 5 y 30 Bs por dólar.';return}TC0=v;try{localStorage.setItem('tcDay',String(v))}catch(e){}$('tcNote').textContent=v===TCDEF?'Vigente el jueves 3 de diciembre de 2026 (BCB).':'Tipo de cambio aplicado: Bs '+f(v)+', escrito por ti. El valor de la ANH (Bs 18,86) no cambia hasta su próximo ajuste.';reset()});
+reset();
+}
+</script>
+</body>
+</html>
